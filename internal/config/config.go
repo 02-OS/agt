@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/csy20/agt/internal/profile"
+	"github.com/02-OS/agt/internal/profile"
 )
 
 // Config is process configuration. Model ids and prices are not compiled in

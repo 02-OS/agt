@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func (s *Server) createSession(w http.ResponseWriter, r *http.Request) {

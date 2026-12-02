@@ -31,6 +31,8 @@ jobs:
           go vet ./...
           env -u AGT_INTEGRATION -u AGT_DATABASE_URL -u AGT_IMAGE_PYTHON -u AGT_IMAGE_GO -u AGT_IMAGE_NODE -u AGT_IMAGE_RUST -u AGT_SANDBOX_IMAGE go test -race ./...
       - name: Build release archives
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           set -eu
           sh scripts/package.sh

@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/csy20/agt/internal/policy"
-	"github.com/csy20/agt/internal/tools"
+	"github.com/02-OS/agt/internal/policy"
+	"github.com/02-OS/agt/internal/tools"
 )
 
 // translateClaudeTool maps one documented tool_use block through ask-mode policy.

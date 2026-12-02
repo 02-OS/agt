@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/csy20/agt/internal/tools"
+	"github.com/02-OS/agt/internal/tools"
 )
 
 // ParseSlash reports a slash command. Ordinary prompts, including pasted text, are not commands.

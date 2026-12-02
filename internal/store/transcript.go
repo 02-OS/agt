@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 
-	"github.com/csy20/agt/internal/model"
+	"github.com/02-OS/agt/internal/model"
 	"github.com/jackc/pgx/v5"
 )
 

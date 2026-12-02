@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/csy20/agt/internal/auth"
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/version"
+	"github.com/02-OS/agt/internal/auth"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/version"
 )
 
 // Client talks to one loopback agtd. Token is the local bearer token.

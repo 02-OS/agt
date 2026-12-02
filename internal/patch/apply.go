@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/csy20/agt/internal/tools"
+	"github.com/02-OS/agt/internal/tools"
 )
 
 var (
@@ -331,8 +331,8 @@ func Rollback(rollbackDir, repo string) error {
 	}
 	if info.Repo != "" {
 		manifestRepo, merr := tools.CanonicalRepo(info.Repo)
-		if merr == nil && manifestRepo != repoAbs {
-			return fmt.Errorf("%w: rollback target %s does not match manifest repo %s", ErrConflict, repoAbs, manifestRepo)
+		if merr != nil || manifestRepo != repoAbs {
+			return fmt.Errorf("%w: rollback target %s does not match manifest repo %s", ErrConflict, repoAbs, info.Repo)
 		}
 	}
 	type restorePlan struct {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/csy20/agt/internal/client"
+	"github.com/02-OS/agt/internal/client"
 )
 
 const (

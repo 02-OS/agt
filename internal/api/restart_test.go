@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/testutil"
+	"github.com/02-OS/agt/internal/testutil"
 )
 
 func TestServerRestartKeepsTheEventLog(t *testing.T) {

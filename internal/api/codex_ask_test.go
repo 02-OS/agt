@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/csy20/agt/internal/api"
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/testutil"
+	"github.com/02-OS/agt/internal/api"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/testutil"
 )
 
 func TestCodexAskRefusesWithoutAuthorization(t *testing.T) {

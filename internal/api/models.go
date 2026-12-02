@@ -8,9 +8,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func (s *Server) catalog() config.Catalog {

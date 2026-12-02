@@ -5,7 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/csy20/agt/internal/usage"
+	"github.com/02-OS/agt/internal/usage"
 )
 
 const helpText = "enter send   ctrl+j newline   ctrl+y approve   ctrl+n reject   ctrl+o focus   ctrl+f details   /help"

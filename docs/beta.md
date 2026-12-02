@@ -2,7 +2,7 @@
 
 This is a reviewable local package of `agt` and `agtd`. It is not published. It is not an external beta for macOS, Windows, or linux/arm64. The only execution evidence is Linux amd64.
 
-The repository has no `LICENSE` file. These instructions do not present it as licensed.
+The repository is licensed under the MIT License (see `LICENSE`).
 
 `scripts/package.sh` writes unsigned archives, `SHA256SUMS`, and `BUILD.txt` under `dist/`. `dist/` is gitignored. Do not commit the binaries. The script runs `agt version` for linux/amd64. The other archives are cross-compiled and are not executed.
 
@@ -10,7 +10,7 @@ The repository has no `LICENSE` file. These instructions do not present it as li
 
 - Docker, so tests run in the sandbox. The daemon does not fall back to a host shell.
 - Postgres 16. `deploy/compose.yaml` publishes `127.0.0.1:54329` for database `agt`, user `agt`, password `agt`.
-- The three images `agt-sandbox:python`, `agt-sandbox:go`, and `agt-sandbox:node`, built from `deploy/python.Dockerfile`, `deploy/go.Dockerfile`, and `deploy/node.Dockerfile`.
+- The four images `agt-sandbox:python`, `agt-sandbox:go`, `agt-sandbox:node`, and `agt-sandbox:rust`, built from `deploy/python.Dockerfile`, `deploy/go.Dockerfile`, `deploy/node.Dockerfile`, and `deploy/rust.Dockerfile`.
 - Go 1.23 or newer only if you build from source. The packaged binaries do not need a Go toolchain.
 - A model name in `AGT_MODEL_NAME` when the provider is not `fake`. A hosted model was not called for this beta. Do not treat the fake-provider batch as a live-model result.
 
@@ -48,13 +48,13 @@ Stop `agtd` with SIGINT or SIGTERM. Replace `agt` and `agtd`. Start `agtd` again
 
 ## Uninstall
 
-Stop `agtd`. Remove the binaries you copied. To delete local state, remove the data directory (`~/.local/share/agt` on Linux, or `$AGT_DATA_DIR`). That removes the token, the log, and run snapshots. `docker compose -f deploy/compose.yaml down` stops Postgres. Adding `-v` also deletes the database volume. `docker rmi agt-sandbox:python agt-sandbox:go agt-sandbox:node` removes the sandbox images. Those image and volume deletions are optional.
+Stop `agtd`. Remove the binaries you copied. To delete local state, remove the data directory (`~/.local/share/agt` on Linux, or `$AGT_DATA_DIR`). That removes the token, the log, and run snapshots. `docker compose -f deploy/compose.yaml down` stops Postgres. Adding `-v` also deletes the database volume. `docker rmi agt-sandbox:python agt-sandbox:go agt-sandbox:node agt-sandbox:rust` removes the sandbox images. Those image and volume deletions are optional.
 
 ## Tests
 
 `make unit` runs the packages in `scripts/unit-packages.txt` with the database and image variables cleared. It does not start Postgres or Docker. `TestSandboxRunsTestsAndStaysClosed` skips in that mode. The skip is not container support.
 
-`make test` starts Postgres, builds the three images, sets `AGT_INTEGRATION=1`, and runs `go test ./...`. A missing database, Docker daemon, or image fails that job.
+`make test` starts Postgres, builds the four images, sets `AGT_INTEGRATION=1`, and runs `go test ./...`. A missing database, Docker daemon, or image fails that job.
 
 On Windows, `scripts/test.ps1` is the development entry:
 

@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/setup"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/setup"
 )
 
 func setupCmd(args []string) int {

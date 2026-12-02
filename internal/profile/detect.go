@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/csy20/agt/internal/tools"
+	"github.com/02-OS/agt/internal/tools"
 )
 
 // Suggestion is a discovery result. It does not authorize a run.

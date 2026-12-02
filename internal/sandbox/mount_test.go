@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/csy20/agt/internal/profile"
+	"github.com/02-OS/agt/internal/profile"
 )
 
 func TestContainerRunMountsOnlyTheWorktree(t *testing.T) {

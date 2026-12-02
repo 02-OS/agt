@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/csy20/agt/internal/patch"
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/tools"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/patch"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/tools"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func (s *Server) diff(w http.ResponseWriter, r *http.Request) {
@@ -278,7 +278,8 @@ type GCReport struct {
 }
 
 // PruneExpiredRuns removes terminal and orphaned run snapshot directories older than maxAge.
-// Active or paused runs and runs holding apply.lock are never pruned.
+// Active or paused runs, active ephemeral runs (verify_*/codex_*), and runs
+// holding apply.lock are never pruned.
 func PruneExpiredRuns(ctx context.Context, st *store.Store, dataDir string, maxAge time.Duration, dryRun bool) (GCReport, error) {
 	report := GCReport{PrunedRunIDs: []string{}, DryRun: dryRun}
 	if strings.TrimSpace(dataDir) == "" || maxAge < 0 {
@@ -299,6 +300,10 @@ func PruneExpiredRuns(ctx context.Context, st *store.Store, dataDir string, maxA
 		}
 		name := entry.Name()
 		if !entry.IsDir() || !safeRunDirName(name) {
+			report.Skipped++
+			continue
+		}
+		if IsRunActive(dataDir, name) {
 			report.Skipped++
 			continue
 		}

@@ -7,11 +7,11 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/csy20/agt/internal/model"
-	"github.com/csy20/agt/internal/patch"
-	"github.com/csy20/agt/internal/policy"
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/tools"
+	"github.com/02-OS/agt/internal/model"
+	"github.com/02-OS/agt/internal/patch"
+	"github.com/02-OS/agt/internal/policy"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/tools"
 )
 
 const (

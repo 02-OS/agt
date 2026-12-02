@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/patch"
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/store"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/patch"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/store"
 )
 
 func TestHideCommandRedactsSecretsAndKeepsValidJSON(t *testing.T) {
@@ -279,5 +279,143 @@ func TestVerifyAgentPatchRoutesPatchToVerifyAndKeepsRepoClean(t *testing.T) {
 	hostBody, err := os.ReadFile(filepath.Join(repo, "payments", "processor.py"))
 	if err != nil || !strings.Contains(string(hostBody), "return 0") {
 		t.Fatalf("host repo was mutated: %q %v", hostBody, err)
+	}
+}
+
+func TestPruneExpiredRunsProtectsLiveVerifyAndCodexRuns(t *testing.T) {
+	repo := t.TempDir()
+	if err := os.WriteFile(filepath.Join(repo, "app.py"), []byte("x = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	edited := t.TempDir()
+	if err := os.WriteFile(filepath.Join(edited, "app.py"), []byte("x = 2\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	art, err := patch.Build(repo, edited, patch.Meta{RunID: "ext_gc", RepoPath: repo})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dataDir := t.TempDir()
+	srv := New(nil, config.Config{DataDir: dataDir, ImagePython: "agt-sandbox:python"}, "tok")
+	entered := make(chan string, 1)
+	proceed := make(chan struct{})
+	srv.VerifyExec = func(_ context.Context, _ string, verifyID string, _ profile.Profile) (string, string, int, error) {
+		select {
+		case entered <- verifyID:
+		default:
+		}
+		<-proceed
+		return "Ran 1 test in 0.001s\nOK\n", "", 0, nil
+	}
+
+	reqBody, _ := json.Marshal(map[string]any{
+		"repo_path": repo,
+		"task_type": "repair",
+		"profile":   map[string]any{"name": "python", "argv": []string{"python", "-m", "unittest"}},
+		"artifact":  art,
+	})
+	h := srv.Handler()
+	done := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1/v1/agents/verify", bytes.NewReader(reqBody))
+		req.Header.Set("Authorization", "Bearer tok")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		done <- rec
+	}()
+
+	verifyID := <-entered
+	if !IsRunActive(dataDir, verifyID) {
+		close(proceed)
+		t.Fatalf("live verify run %s was not marked active", verifyID)
+	}
+
+	gcReq := httptest.NewRequest(http.MethodPost, "http://127.0.0.1/v1/gc", strings.NewReader(`{"max_age":"0s"}`))
+	gcReq.Header.Set("Authorization", "Bearer tok")
+	gcRec := httptest.NewRecorder()
+	h.ServeHTTP(gcRec, gcReq)
+	if gcRec.Code != http.StatusOK {
+		close(proceed)
+		t.Fatalf("gc status = %d: %s", gcRec.Code, gcRec.Body.String())
+	}
+	var gcReport GCReport
+	if err := json.Unmarshal(gcRec.Body.Bytes(), &gcReport); err != nil {
+		close(proceed)
+		t.Fatal(err)
+	}
+	if gcReport.Removed != 0 || gcReport.Skipped < 1 {
+		close(proceed)
+		t.Fatalf("gc pruned active verify run: %+v", gcReport)
+	}
+	if _, err := os.Stat(filepath.Join(dataDir, "runs", verifyID, "work")); err != nil {
+		close(proceed)
+		t.Fatalf("active verify worktree vanished during gc: %v", err)
+	}
+
+	close(proceed)
+	verifyRec := <-done
+	if verifyRec.Code != http.StatusOK {
+		t.Fatalf("verify status = %d: %s", verifyRec.Code, verifyRec.Body.String())
+	}
+	if IsRunActive(dataDir, verifyID) {
+		t.Fatalf("completed verify run %s remained active", verifyID)
+	}
+
+	// Verify codex_* runs are protected by both in-memory lease and OS flock,
+	// while an unlocked stale .active.lock is still eligible for GC.
+	codexLive := filepath.Join(dataDir, "runs", "codex_live")
+	codexStale := filepath.Join(dataDir, "runs", "codex_stale")
+	for _, d := range []string{codexLive, codexStale} {
+		if err := os.MkdirAll(filepath.Join(d, "work"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(codexStale, ".active.lock"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	releaseMem := acquireActiveRun("codex_live")
+	releaseDisk := acquireActiveLockFile(filepath.Join(codexLive, ".active.lock"))
+
+	rep1, err := PruneExpiredRuns(context.Background(), nil, dataDir, 0, false)
+	if err != nil {
+		releaseDisk()
+		releaseMem()
+		t.Fatal(err)
+	}
+	if rep1.Removed != 1 || len(rep1.PrunedRunIDs) != 1 || rep1.PrunedRunIDs[0] != "codex_stale" {
+		releaseDisk()
+		releaseMem()
+		t.Fatalf("unexpected prune report with live codex lock: %+v", rep1)
+	}
+	if _, err := os.Stat(codexLive); err != nil {
+		releaseDisk()
+		releaseMem()
+		t.Fatalf("live codex dir was pruned: %v", err)
+	}
+
+	// Dropping in-memory lease while OS flock is still held must still protect codex_live.
+	releaseMem()
+	if !IsRunActive(dataDir, "codex_live") {
+		releaseDisk()
+		t.Fatal("OS flock did not protect codex_live after memory lease release")
+	}
+	rep2, err := PruneExpiredRuns(context.Background(), nil, dataDir, 0, false)
+	if err != nil {
+		releaseDisk()
+		t.Fatal(err)
+	}
+	if rep2.Removed != 0 {
+		releaseDisk()
+		t.Fatalf("flock-protected codex dir was pruned: %+v", rep2)
+	}
+
+	releaseDisk()
+	rep3, err := PruneExpiredRuns(context.Background(), nil, dataDir, 0, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep3.Removed != 1 || rep3.PrunedRunIDs[0] != "codex_live" {
+		t.Fatalf("released codex dir was not pruned: %+v", rep3)
 	}
 }

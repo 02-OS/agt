@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/csy20/agt/internal/model"
-	"github.com/csy20/agt/internal/redact"
+	"github.com/02-OS/agt/internal/model"
+	"github.com/02-OS/agt/internal/redact"
 )
 
 const (

@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/csy20/agt/internal/profile"
+	"github.com/02-OS/agt/internal/profile"
 )
 
 // Runner executes the run's stored profile inside a per-run container.
@@ -28,9 +28,80 @@ type Runner struct {
 	// Empty means "default".
 	Namespace string
 
-	mu    sync.Mutex
-	execs int
-	ready bool
+	mu     sync.Mutex
+	execs  int
+	ready  bool
+	active map[string]int
+}
+
+const (
+	maxExecOutputBytes  = 2 << 20
+	execTruncatedNotice = "\n...[output truncated]\n"
+)
+
+// limitedBuffer caps captured command output in memory while draining all
+// remaining bytes so child processes never stall or hit EPIPE.
+type limitedBuffer struct {
+	buf       bytes.Buffer
+	limit     int
+	truncated bool
+}
+
+func newLimitedBuffer(limit int) *limitedBuffer {
+	return &limitedBuffer{limit: limit}
+}
+
+func (l *limitedBuffer) Write(p []byte) (int, error) {
+	n := len(p)
+	if l.limit <= 0 {
+		if n > 0 {
+			l.truncated = true
+		}
+		return n, nil
+	}
+	remain := l.limit - l.buf.Len()
+	if remain > 0 {
+		if n <= remain {
+			_, _ = l.buf.Write(p)
+		} else {
+			_, _ = l.buf.Write(p[:remain])
+			l.truncated = true
+		}
+	} else if n > 0 {
+		l.truncated = true
+	}
+	return n, nil
+}
+
+func (l *limitedBuffer) String() string {
+	if !l.truncated {
+		return l.buf.String()
+	}
+	return l.buf.String() + execTruncatedNotice
+}
+
+func (r *Runner) markActive(runID string) func() {
+	r.mu.Lock()
+	if r.active == nil {
+		r.active = map[string]int{}
+	}
+	r.active[runID]++
+	r.mu.Unlock()
+	return func() {
+		r.mu.Lock()
+		if n := r.active[runID]; n <= 1 {
+			delete(r.active, runID)
+		} else {
+			r.active[runID] = n - 1
+		}
+		r.mu.Unlock()
+	}
+}
+
+func (r *Runner) isActive(runID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.active[runID] > 0
 }
 
 func (r *Runner) namespace() string {
@@ -105,6 +176,8 @@ func (r *Runner) Exec(ctx context.Context, worktree, runID string, spec ExecSpec
 	if err := validateExecSpec(spec); err != nil {
 		return "", "", 0, err
 	}
+	releaseActive := r.markActive(runID)
+	defer releaseActive()
 	if err := r.ensure(ctx, worktree, runID, spec); err != nil {
 		return "", "", 0, err
 	}
@@ -116,9 +189,10 @@ func (r *Runner) Exec(ctx context.Context, worktree, runID string, spec ExecSpec
 		return "", "", 0, err
 	}
 	cmd := dockerCommand(ctx, containerExecArgs(containerName(r.namespace(), runID), user, spec.Workdir, spec.Env, spec.Argv)...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	stdout := newLimitedBuffer(maxExecOutputBytes)
+	stderr := newLimitedBuffer(maxExecOutputBytes)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 	err = cmd.Run()
 	if err == nil {
 		return stdout.String(), stderr.String(), 0, nil

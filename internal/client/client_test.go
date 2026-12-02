@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/version"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/version"
 )
 
 func TestCreateAndApproveStayOnTheDaemonContract(t *testing.T) {

@@ -9,14 +9,15 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
 
-	"github.com/csy20/agt/internal/agent"
-	"github.com/csy20/agt/internal/id"
-	"github.com/csy20/agt/internal/tools"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/agent"
+	"github.com/02-OS/agt/internal/id"
+	"github.com/02-OS/agt/internal/tools"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 const (
@@ -68,12 +69,18 @@ func (s *Server) codexAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	runID := id.New("codex_")
+	releaseLease := acquireActiveRun(runID)
+	defer releaseLease()
 	work, _, err := workspace.Materialize(repo, s.Config.DataDir, runID)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	defer os.RemoveAll(filepath.Join(s.Config.DataDir, "runs", runID))
+	unlockDisk := acquireActiveLockFile(filepath.Join(s.Config.DataDir, "runs", runID, ".active.lock"))
+	defer func() {
+		unlockDisk()
+		_ = os.RemoveAll(filepath.Join(s.Config.DataDir, "runs", runID))
+	}()
 	excerpts, err := resolveCodexExcerpts(work, req.Excerpts, req.ExcerptGlobs)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
@@ -172,11 +179,11 @@ func codexExcerpts(work string) []string {
 
 func discoverExcerpts(work, glob string, maxFiles int, maxTotalBytes int64) ([]string, error) {
 	var candidates []string
-	err := filepath.WalkDir(work, func(path string, d fs.DirEntry, walkErr error) error {
+	err := filepath.WalkDir(work, func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
-		rel, err := filepath.Rel(work, path)
+		rel, err := filepath.Rel(work, p)
 		if err != nil {
 			return err
 		}
@@ -209,7 +216,7 @@ func discoverExcerpts(work, glob string, maxFiles int, maxTotalBytes int64) ([]s
 		if err != nil || info.Size() > maxAutoExcerptBytes {
 			return nil
 		}
-		if isBinarySample(path) {
+		if isBinarySample(p) {
 			return nil
 		}
 		candidates = append(candidates, slashRel)
@@ -239,19 +246,19 @@ func discoverExcerpts(work, glob string, maxFiles int, maxTotalBytes int64) ([]s
 }
 
 func matchExcerptGlob(glob, slashRel, base string) bool {
-	if ok, err := filepath.Match(glob, slashRel); err == nil && ok {
+	if ok, err := path.Match(glob, slashRel); err == nil && ok {
 		return true
 	}
 	if !strings.Contains(glob, "/") {
-		if ok, err := filepath.Match(glob, base); err == nil && ok {
+		if ok, err := path.Match(glob, base); err == nil && ok {
 			return true
 		}
 	}
 	return false
 }
 
-func isBinarySample(path string) bool {
-	f, err := os.Open(path)
+func isBinarySample(filePath string) bool {
+	f, err := os.Open(filePath)
 	if err != nil {
 		return true
 	}

@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/id"
-	"github.com/csy20/agt/internal/model"
-	"github.com/csy20/agt/internal/orch"
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/sandbox"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/usage"
-	"github.com/csy20/agt/internal/version"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/id"
+	"github.com/02-OS/agt/internal/model"
+	"github.com/02-OS/agt/internal/orch"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/sandbox"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/usage"
+	"github.com/02-OS/agt/internal/version"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func RepoRoot(t *testing.T) string {

@@ -20,10 +20,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/usage"
-	"github.com/csy20/agt/internal/verify"
-	"github.com/csy20/agt/internal/version"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/usage"
+	"github.com/02-OS/agt/internal/verify"
+	"github.com/02-OS/agt/internal/version"
 )
 
 var errDaemonDown = errors.New("agtd is not running")

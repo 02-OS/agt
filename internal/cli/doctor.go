@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/csy20/agt/internal/auth"
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/diag"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/version"
+	"github.com/02-OS/agt/internal/auth"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/diag"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/version"
 )
 
 type doctorCheck struct {

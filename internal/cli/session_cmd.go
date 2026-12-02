@@ -8,10 +8,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/csy20/agt/internal/client"
-	"github.com/csy20/agt/internal/id"
-	"github.com/csy20/agt/internal/verify"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/client"
+	"github.com/02-OS/agt/internal/id"
+	"github.com/02-OS/agt/internal/verify"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func sessionCmd(args []string) int {

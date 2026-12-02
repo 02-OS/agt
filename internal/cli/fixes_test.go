@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/audit"
-	"github.com/csy20/agt/internal/version"
+	"github.com/02-OS/agt/internal/audit"
+	"github.com/02-OS/agt/internal/version"
 )
 
 func TestIdleReaderSinglePumpAndTimeout(t *testing.T) {

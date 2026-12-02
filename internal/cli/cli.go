@@ -16,10 +16,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/csy20/agt/internal/auth"
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/verify"
-	"github.com/csy20/agt/internal/version"
+	"github.com/02-OS/agt/internal/auth"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/verify"
+	"github.com/02-OS/agt/internal/version"
 )
 
 func Run(args []string) int {

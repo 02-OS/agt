@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/policy"
+	"github.com/02-OS/agt/internal/policy"
 )
 
 func TestClaudeVersionSupportedAcceptsNewerVersions(t *testing.T) {

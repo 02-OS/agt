@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/csy20/agt/internal/cli"
+	"github.com/02-OS/agt/internal/cli"
 )
 
 func main() {

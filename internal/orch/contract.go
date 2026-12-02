@@ -8,13 +8,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/csy20/agt/internal/id"
-	"github.com/csy20/agt/internal/patch"
-	"github.com/csy20/agt/internal/policy"
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/verify"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/id"
+	"github.com/02-OS/agt/internal/patch"
+	"github.com/02-OS/agt/internal/policy"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/verify"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 // baselineStored reports whether the pre-edit contract results are on the run.

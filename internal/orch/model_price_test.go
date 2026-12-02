@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/id"
-	"github.com/csy20/agt/internal/orch"
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/testutil"
+	"github.com/02-OS/agt/internal/id"
+	"github.com/02-OS/agt/internal/orch"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/testutil"
 )
 
 func TestRecordedPricesStayWithTheRun(t *testing.T) {

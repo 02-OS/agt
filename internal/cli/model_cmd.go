@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/csy20/agt/internal/client"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/client"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func modelCmd(args []string) int {

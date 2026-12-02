@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/csy20/agt/internal/client"
+	"github.com/02-OS/agt/internal/client"
 )
 
 // Message is one turn in the session. A session can outlive any single run.

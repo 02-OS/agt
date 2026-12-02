@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/csy20/agt/internal/tools"
+	"github.com/02-OS/agt/internal/tools"
 )
 
 // FileVersion is the only policy document this process accepts.
@@ -229,6 +229,31 @@ func (f File) strictest(result Result) (Decision, string, bool) {
 	return best, reason, matched
 }
 
+// DeniedPathPrefixes returns normalized path_prefix values from deny rules
+// matching the given tool.
+func (f *File) DeniedPathPrefixes(tool string) []string {
+	if f == nil {
+		return nil
+	}
+	var out []string
+	seen := map[string]struct{}{}
+	for _, rule := range f.Rules {
+		if rule.Tool != tool || Decision(rule.Decision) != Deny || rule.PathPrefix == "" {
+			continue
+		}
+		prefix := normalizePolicyPath(rule.PathPrefix)
+		if prefix == "" {
+			continue
+		}
+		if _, ok := seen[prefix]; ok {
+			continue
+		}
+		seen[prefix] = struct{}{}
+		out = append(out, prefix)
+	}
+	return out
+}
+
 func (rule Rule) matches(result Result) bool {
 	if rule.Tool != result.Tool {
 		return false
@@ -241,6 +266,14 @@ func (rule Rule) matches(result Result) bool {
 		return false
 	}
 	path := normalizePolicyPath(canonicalPath(result.Canonical))
+	if result.Tool == "search_code" {
+		// Directory-walking searches with omitted path ("") or an ancestor of prefix
+		// would traverse into prefix unless tightened.
+		if path == "" {
+			return true
+		}
+		return path == prefix || strings.HasPrefix(path, prefix+"/") || strings.HasPrefix(prefix, path+"/")
+	}
 	if path == "" {
 		return false
 	}

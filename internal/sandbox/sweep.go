@@ -6,13 +6,23 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/csy20/agt/internal/run"
+	"github.com/02-OS/agt/internal/run"
 )
 
 // ShouldSweep reports whether a labelled container is safe to remove.
 // Live work, including EXECUTING and VERIFYING, is left alone. A missing run
 // is abandoned. A lookup error is not a decision: callers skip that container.
 func ShouldSweep(state run.State, found bool) bool {
+	return ShouldSweepActive(state, found, false)
+}
+
+// ShouldSweepActive reports whether a labelled container is safe to remove,
+// always preserving containers with an active in-flight lease (such as
+// ephemeral verify_* runs).
+func ShouldSweepActive(state run.State, found, active bool) bool {
+	if active {
+		return false
+	}
 	if !found {
 		return true
 	}
@@ -90,11 +100,14 @@ func (r *Runner) Sweep(ctx context.Context, lookup func(runID string) (run.State
 	}
 	removed := 0
 	for _, id := range ids {
+		if r.isActive(id) {
+			continue
+		}
 		state, found, err := lookup(id)
 		if err != nil {
 			continue
 		}
-		if !ShouldSweep(state, found) {
+		if !ShouldSweepActive(state, found, r.isActive(id)) {
 			continue
 		}
 		if err := r.Destroy(ctx, id); err != nil {

@@ -10,12 +10,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/csy20/agt/internal/api"
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/testutil"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/api"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/testutil"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func TestReviewedApplyIsDigestBound(t *testing.T) {
