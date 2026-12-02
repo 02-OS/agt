@@ -3,6 +3,7 @@ package patch
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -343,15 +344,16 @@ func TestRollbackFailsClosedWhenManifestRepoMissing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	missingDir := filepath.Join(t.TempDir(), "does-not-exist")
-	updated := strings.Replace(string(raw), repo, missingDir, 1)
-	if updated == string(raw) {
-		// On Windows JSON escapes backslashes; replace via JSON-encoded repo string.
-		encodedRepo := strings.ReplaceAll(repo, `\`, `\\`)
-		encodedMissing := strings.ReplaceAll(missingDir, `\`, `\\`)
-		updated = strings.Replace(string(raw), encodedRepo, encodedMissing, 1)
+	var manifest rollbackManifest
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
 	}
-	if err := os.WriteFile(manifestPath, []byte(updated), 0o600); err != nil {
+	manifest.Repo = filepath.Join(t.TempDir(), "does-not-exist")
+	updated, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifestPath, updated, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
