@@ -12,12 +12,12 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/csy20/agt/internal/agent"
-	"github.com/csy20/agt/internal/id"
-	"github.com/csy20/agt/internal/patch"
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/verify"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/agent"
+	"github.com/02-OS/agt/internal/id"
+	"github.com/02-OS/agt/internal/patch"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/verify"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func (s *Server) listAgents(w http.ResponseWriter, r *http.Request) {
@@ -103,15 +103,19 @@ func (s *Server) verifyAgentPatch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	verifyID := id.New("verify_")
+	releaseLease := acquireActiveRun(verifyID)
+	defer releaseLease()
 	work, _, err := workspace.Materialize(repo, s.Config.DataDir, verifyID)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	unlockDisk := acquireActiveLockFile(filepath.Join(s.Config.DataDir, "runs", verifyID, ".active.lock"))
 	defer func() {
 		if s.VerifyCleanup != nil {
 			_ = s.VerifyCleanup(context.Background(), verifyID)
 		}
+		unlockDisk()
 		_ = os.RemoveAll(filepath.Join(s.Config.DataDir, "runs", verifyID))
 	}()
 

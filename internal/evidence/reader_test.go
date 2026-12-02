@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/csy20/agt/internal/policy"
+	"github.com/02-OS/agt/internal/policy"
 )
 
 func contractJSON() json.RawMessage {
@@ -93,5 +93,21 @@ func TestEvidenceRejectsAnEmptyContractAndAnAppliedAsk(t *testing.T) {
 	opened, err := Open(raw)
 	if err != nil || opened.Interaction != "ask" || opened.Applied {
 		t.Fatalf("unapplied ask %+v %v", opened, err)
+	}
+
+	appliedPlan := `{"kind":"agent-runtime","version":"evidence.v1","digest":"` + strings.Repeat("cd", 32) + `","body":{"contract":{"version":"verify.v1","checks":[{"name":"regress","role":"regression","argv":["python3"],"paths":["tests/test_regress.py"]}]},"interaction":"plan","applied":true}}`
+	if _, err := Open([]byte(appliedPlan)); err == nil || !strings.Contains(err.Error(), "applied plan") {
+		t.Fatalf("applied plan open: %v", err)
+	}
+	if _, err := Seal(Body{Contract: contractJSON(), Interaction: "plan", Applied: true}); err == nil || !strings.Contains(err.Error(), "applied plan") {
+		t.Fatalf("applied plan seal: %v", err)
+	}
+	planRaw, err := Seal(Body{Contract: contractJSON(), Interaction: "plan", Applied: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openedPlan, err := Open(planRaw)
+	if err != nil || openedPlan.Interaction != "plan" || openedPlan.Applied {
+		t.Fatalf("unapplied plan %+v %v", openedPlan, err)
 	}
 }

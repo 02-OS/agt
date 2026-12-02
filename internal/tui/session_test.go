@@ -10,7 +10,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/csy20/agt/internal/client"
+	"github.com/02-OS/agt/internal/client"
 )
 
 func TestSlashAndFollowUp(t *testing.T) {

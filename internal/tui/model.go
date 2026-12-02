@@ -9,9 +9,9 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/csy20/agt/internal/client"
-	"github.com/csy20/agt/internal/setup"
-	"github.com/csy20/agt/internal/verify"
+	"github.com/02-OS/agt/internal/client"
+	"github.com/02-OS/agt/internal/setup"
+	"github.com/02-OS/agt/internal/verify"
 )
 
 // Options selects the session. Demo draws example data and does not call a daemon.

@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/csy20/agt/internal/audit"
-	"github.com/csy20/agt/internal/config"
+	"github.com/02-OS/agt/internal/audit"
+	"github.com/02-OS/agt/internal/config"
 )
 
 func auditCmd(args []string) int {

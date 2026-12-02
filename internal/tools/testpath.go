@@ -23,7 +23,8 @@ func IsTestPath(rel string) bool {
 	case strings.HasPrefix(base, "test_") && strings.HasSuffix(base, ".py"):
 		return true
 	}
-	if slash == "tests" || strings.HasPrefix(slash, "tests/") || strings.Contains(slash, "/tests/") {
+	lower := strings.ToLower(slash)
+	if lower == "tests" || strings.HasPrefix(lower, "tests/") || strings.Contains(lower, "/tests/") {
 		return true
 	}
 	return false

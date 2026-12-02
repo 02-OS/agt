@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/model"
-	"github.com/csy20/agt/internal/store"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/model"
+	"github.com/02-OS/agt/internal/store"
 )
 
 // ProviderFor builds the adapter recorded on the run.

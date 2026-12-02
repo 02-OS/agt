@@ -3,7 +3,7 @@ package sandbox
 import (
 	"testing"
 
-	"github.com/csy20/agt/internal/run"
+	"github.com/02-OS/agt/internal/run"
 )
 
 func TestShouldSweepLeavesLiveWork(t *testing.T) {
@@ -24,6 +24,12 @@ func TestShouldSweepLeavesLiveWork(t *testing.T) {
 	}
 	if !ShouldSweep(run.Executing, false) {
 		t.Fatal("missing run was kept")
+	}
+	if ShouldSweepActive("", false, true) {
+		t.Fatal("swept active ephemeral run")
+	}
+	if ShouldSweepActive(run.Succeeded, true, true) {
+		t.Fatal("swept active leased run")
 	}
 }
 

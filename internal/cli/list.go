@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/csy20/agt/internal/usage"
+	"github.com/02-OS/agt/internal/usage"
 )
 
 func listCmd(args []string) int {

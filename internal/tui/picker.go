@@ -7,9 +7,9 @@ import (
 	"fmt"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/csy20/agt/internal/client"
-	"github.com/csy20/agt/internal/id"
-	"github.com/csy20/agt/internal/profile"
+	"github.com/02-OS/agt/internal/client"
+	"github.com/02-OS/agt/internal/id"
+	"github.com/02-OS/agt/internal/profile"
 )
 
 type pickerItem struct {

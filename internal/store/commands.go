@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/redact"
-	"github.com/csy20/agt/internal/run"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/redact"
+	"github.com/02-OS/agt/internal/run"
 	"github.com/jackc/pgx/v5"
 )
 

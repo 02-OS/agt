@@ -151,6 +151,62 @@ func TestPolicyFileNormalizesPrefixAndCanonicalPath(t *testing.T) {
 	}
 }
 
+func TestPolicyFileSearchCodePathPrefixPreventsBypass(t *testing.T) {
+	file, err := ParseFile([]byte(`{
+		"version": "policy.file.v1",
+		"rules": [
+			{"tool": "search_code", "path_prefix": "src/private", "decision": "deny"}
+		]
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	deniedCases := []struct {
+		name string
+		raw  string
+	}{
+		{"omitted path", `{"query":"secret"}`},
+		{"dot path", `{"query":"secret","path":"."}`},
+		{"parent path", `{"query":"secret","path":"src"}`},
+		{"exact prefix", `{"query":"secret","path":"src/private"}`},
+		{"nested prefix", `{"query":"secret","path":"src/private/keys"}`},
+	}
+	for _, tc := range deniedCases {
+		got, err := DecideWithFile("search_code", json.RawMessage(tc.raw), &file)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if got.Decision != Deny {
+			t.Fatalf("%s: expected deny, got %+v", tc.name, got)
+		}
+	}
+
+	allowedCases := []struct {
+		name string
+		raw  string
+	}{
+		{"disjoint sibling", `{"query":"secret","path":"src/public"}`},
+		{"prefix collision dir", `{"query":"secret","path":"src/private2"}`},
+		{"prefix collision root", `{"query":"secret","path":"src2"}`},
+		{"other dir", `{"query":"secret","path":"docs"}`},
+	}
+	for _, tc := range allowedCases {
+		got, err := DecideWithFile("search_code", json.RawMessage(tc.raw), &file)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if got.Decision != Allow {
+			t.Fatalf("%s: expected allow, got %+v", tc.name, got)
+		}
+	}
+
+	prefixes := file.DeniedPathPrefixes("search_code")
+	if len(prefixes) != 1 || prefixes[0] != "src/private" {
+		t.Fatalf("DeniedPathPrefixes = %v, want [src/private]", prefixes)
+	}
+}
+
 func mustDecide(t *testing.T, tool, raw string) Result {
 	t.Helper()
 	result, err := Decide(tool, json.RawMessage(raw))

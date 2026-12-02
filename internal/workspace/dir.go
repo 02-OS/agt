@@ -12,8 +12,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/csy20/agt/internal/patch"
-	"github.com/csy20/agt/internal/tools"
+	"github.com/02-OS/agt/internal/patch"
+	"github.com/02-OS/agt/internal/tools"
 )
 
 // TestFunc runs the fixed repository test command. Production points it at a
@@ -75,6 +75,12 @@ type ScopedSearcher interface {
 	SearchFiltered(ctx context.Context, query, path, glob string) (string, int, error)
 }
 
+// ExcludingSearcher is optionally implemented by workspaces that can skip
+// policy-denied relative path prefixes during directory walks.
+type ExcludingSearcher interface {
+	SearchExcluding(ctx context.Context, query, path, glob string, excludePrefixes []string) (string, int, error)
+}
+
 func (d *Dir) Search(_ context.Context, query string) (string, int, error) {
 	d.note("search_code")
 	out, err := tools.Search(d.Work, query)
@@ -87,6 +93,15 @@ func (d *Dir) Search(_ context.Context, query string) (string, int, error) {
 func (d *Dir) SearchFiltered(_ context.Context, query, path, glob string) (string, int, error) {
 	d.note("search_code")
 	out, err := tools.SearchFiltered(d.Work, query, path, glob)
+	if err != nil {
+		return err.Error(), 2, nil
+	}
+	return out, 0, nil
+}
+
+func (d *Dir) SearchExcluding(_ context.Context, query, path, glob string, excludePrefixes []string) (string, int, error) {
+	d.note("search_code")
+	out, err := tools.SearchFilteredExcluding(d.Work, query, path, glob, excludePrefixes)
 	if err != nil {
 		return err.Error(), 2, nil
 	}
@@ -202,9 +217,12 @@ const (
 // Materialize copies the working tree, including uncommitted files, into
 // dataDir/runs/<id>/{work,base}. It copies repo into base once and clones/reflinks
 // base into work. When AGT_WORKSPACE_BACKEND=git-worktree is set on a Git
-// repository, it uses a detached git worktree plus dirty-overlay snapshot.
-// The source tree is not modified. .git and .02agent are not copied. Symlinks
-// are refused. Executable bits are preserved.
+// repository, it uses a detached git worktree plus dirty-overlay snapshot
+// (temporarily registering metadata under <repo>/.git/worktrees/ and pruning
+// it once detached; all Git invocations disable hooks, fsmonitor, external
+// filters/diffs, and host AGT_* environment secrets).
+// The source working tree files are not modified. .git and .02agent are not
+// copied. Symlinks are refused. Executable bits are preserved.
 func Materialize(repo, dataDir, runID string) (work, base string, err error) {
 	backend := strings.TrimSpace(os.Getenv("AGT_WORKSPACE_BACKEND"))
 	return MaterializeWithBackend(repo, dataDir, runID, backend)
@@ -283,6 +301,48 @@ func cloneFile(src, dst string, mode os.FileMode) error {
 	return copyFile(src, dst, mode)
 }
 
+func safeGitCommand(ctx context.Context, repo string, args ...string) *exec.Cmd {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	safeArgs := make([]string, 0, 16+len(args))
+	safeArgs = append(safeArgs,
+		"-C", repo,
+		"-c", "core.hooksPath=/dev/null",
+		"-c", "core.fsmonitor=false",
+		"-c", "core.sshCommand=/bin/false",
+		"-c", "protocol.ext.allow=never",
+		"-c", "filter.lfs.smudge=",
+		"-c", "filter.lfs.process=",
+		"-c", "diff.external=",
+	)
+	safeArgs = append(safeArgs, args...)
+	cmd := exec.CommandContext(ctx, "git", safeArgs...)
+	cmd.Env = safeGitEnv()
+	return cmd
+}
+
+// safeGitEnv constructs a minimal Git environment that strips all AGT_* and
+// host credential variables while keeping non-secret OS execution defaults.
+func safeGitEnv() []string {
+	out := []string{
+		"HOME=/nonexistent",
+		"GIT_CONFIG_NOSYSTEM=1",
+		"GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_TERMINAL_PROMPT=0",
+		"LC_ALL=C",
+	}
+	for _, key := range []string{
+		"PATH", "PATHEXT", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC",
+		"TMP", "TEMP", "TMPDIR",
+	} {
+		if v, ok := os.LookupEnv(key); ok {
+			out = append(out, key+"="+v)
+		}
+	}
+	return out
+}
+
 func materializeGitWorktree(repo, base string) (bool, error) {
 	if _, ok := gitDir(repo); !ok {
 		return false, nil
@@ -290,23 +350,24 @@ func materializeGitWorktree(repo, base string) (bool, error) {
 	if _, err := exec.LookPath("git"); err != nil {
 		return false, nil
 	}
+	ctx := context.Background()
 	// Check HEAD exists before adding worktree; empty repos fall back to copyTree.
-	headCheck := exec.Command("git", "-C", repo, "rev-parse", "--verify", "HEAD")
+	headCheck := safeGitCommand(ctx, repo, "rev-parse", "--verify", "HEAD")
 	if err := headCheck.Run(); err != nil {
 		return false, nil
 	}
 	if err := os.MkdirAll(filepath.Dir(base), 0o755); err != nil {
 		return false, err
 	}
-	addCmd := exec.Command("git", "-C", repo, "worktree", "add", "--detach", "--force", base, "HEAD")
+	addCmd := safeGitCommand(ctx, repo, "worktree", "add", "--detach", "--force", base, "HEAD")
 	if out, err := addCmd.CombinedOutput(); err != nil {
 		_ = os.RemoveAll(base)
-		_ = exec.Command("git", "-C", repo, "worktree", "prune").Run()
+		_ = safeGitCommand(ctx, repo, "worktree", "prune").Run()
 		return false, fmt.Errorf("git worktree add: %w: %s", err, bytes.TrimSpace(out))
 	}
 	defer func() {
 		_ = os.RemoveAll(filepath.Join(base, ".git"))
-		_ = exec.Command("git", "-C", repo, "worktree", "prune").Run()
+		_ = safeGitCommand(ctx, repo, "worktree", "prune").Run()
 	}()
 	_ = os.RemoveAll(filepath.Join(base, ".git"))
 
@@ -358,7 +419,7 @@ func scrubTree(root string) error {
 }
 
 func overlayDirtyGit(repo, base string) error {
-	statusCmd := exec.Command("git", "-C", repo, "status", "--porcelain", "-z", "-uall", "--no-renames")
+	statusCmd := safeGitCommand(context.Background(), repo, "status", "--porcelain", "-z", "-uall", "--no-renames")
 	out, err := statusCmd.Output()
 	if err != nil {
 		return fmt.Errorf("git status: %w", err)

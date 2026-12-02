@@ -188,3 +188,87 @@ func TestSearchSkipsBinaryOversizeAndFiltersPathGlob(t *testing.T) {
 		t.Fatalf("unexpected match included in %q", out)
 	}
 }
+
+func TestSearchFilteredExcludingSkipsDeniedPrefixes(t *testing.T) {
+	root := t.TempDir()
+	for _, rel := range []string{"src/private/secret.go", "src/public/app.go", "docs/readme.md"} {
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("needle_value\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	outAll, err := SearchFilteredExcluding(root, "needle_value", "", "", []string{"src/private"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(filepath.ToSlash(outAll), "src/private") {
+		t.Fatalf("omitted-path search leaked denied prefix: %q", outAll)
+	}
+	if !strings.Contains(filepath.ToSlash(outAll), "src/public/app.go:1:") {
+		t.Fatalf("omitted-path search missed allowed file: %q", outAll)
+	}
+
+	outParent, err := SearchFilteredExcluding(root, "needle_value", "src", "", []string{"src/private"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(filepath.ToSlash(outParent), "src/private") {
+		t.Fatalf("parent-path search leaked denied prefix: %q", outParent)
+	}
+	if !strings.Contains(filepath.ToSlash(outParent), "src/public/app.go:1:") {
+		t.Fatalf("parent-path search missed allowed file: %q", outParent)
+	}
+}
+
+func TestReadRangeRejectsOversizedNonRegularAndSymlink(t *testing.T) {
+	root := t.TempDir()
+	bigPath := filepath.Join(root, "huge.txt")
+	f, err := os.Create(bigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Truncate(maxReadBytes + 1); err != nil {
+		f.Close()
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadRange(root, "huge.txt", 1, 5); err == nil || !strings.Contains(err.Error(), "read limit") {
+		t.Fatalf("expected read limit error, got %v", err)
+	}
+
+	if err := os.MkdirAll(filepath.Join(root, "subdir"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadRange(root, "subdir", 1, 5); err == nil || !strings.Contains(err.Error(), "non-regular") {
+		t.Fatalf("expected non-regular error for directory, got %v", err)
+	}
+
+	okPath := filepath.Join(root, "ok.txt")
+	if err := os.WriteFile(okPath, []byte("hello\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(okPath, filepath.Join(root, "link.txt")); err == nil {
+		if _, err := ReadRange(root, "link.txt", 1, 5); err == nil || !strings.Contains(err.Error(), "symlink") {
+			t.Fatalf("expected symlink rejection, got %v", err)
+		}
+	}
+}
+
+func TestIsTestPathCaseInsensitiveTestsDir(t *testing.T) {
+	for _, p := range []string{"Tests/helper.py", "pkg/TESTS/util.go", "tests/a.py", "TESTS"} {
+		if !IsTestPath(p) {
+			t.Fatalf("IsTestPath(%q) = false, want true", p)
+		}
+	}
+	for _, p := range []string{"src/app.go", "mytests/app.go"} {
+		if IsTestPath(p) {
+			t.Fatalf("IsTestPath(%q) = true, want false", p)
+		}
+	}
+}

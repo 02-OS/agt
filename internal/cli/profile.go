@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/csy20/agt/internal/profile"
+	"github.com/02-OS/agt/internal/profile"
 )
 
 var errProfileRequired = errors.New("profile required")

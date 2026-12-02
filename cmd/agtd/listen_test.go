@@ -2,7 +2,9 @@ package main
 
 import (
 	"io"
+	"net"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -30,5 +32,34 @@ func TestNonLoopbackListenExits(t *testing.T) {
 				t.Fatalf("exit %d log %s", code, out)
 			}
 		})
+	}
+}
+
+func TestWriteDaemonMarksRecordsBoundAddr(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+
+	dir := t.TempDir()
+	bound := ln.Addr().String()
+	remove := writeDaemonMarks(dir, bound)
+
+	raw, err := os.ReadFile(filepath.Join(dir, "agtd.addr"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.TrimSpace(string(raw))
+	want := "http://" + bound
+	if got != want || strings.HasSuffix(got, ":0") {
+		t.Fatalf("agtd.addr = %q, want %q", got, want)
+	}
+
+	remove()
+	for _, name := range []string{"agtd.pid", "agtd.addr"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Fatalf("%s remained after cleanup: %v", name, err)
+		}
 	}
 }

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/csy20/agt/internal/verify"
+	"github.com/02-OS/agt/internal/verify"
 )
 
 func TestLoadContractStaysOnTheClient(t *testing.T) {

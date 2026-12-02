@@ -1,4 +1,4 @@
-module github.com/csy20/agt
+module github.com/02-OS/agt
 
 go 1.23.0
 

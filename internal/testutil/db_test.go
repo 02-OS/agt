@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/csy20/agt/internal/store"
+	"github.com/02-OS/agt/internal/store"
 )
 
 func TestDisposableNameRejectsTheSharedDatabase(t *testing.T) {

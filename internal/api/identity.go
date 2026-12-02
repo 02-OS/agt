@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/csy20/agt/internal/version"
+	"github.com/02-OS/agt/internal/version"
 )
 
 func (s *Server) stamp(w http.ResponseWriter) {

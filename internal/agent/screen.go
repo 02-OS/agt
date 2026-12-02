@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/csy20/agt/internal/config"
+	"github.com/02-OS/agt/internal/config"
 )
 
 // Entry is one row of the capability screen.

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/csy20/agt/internal/config"
+	"github.com/02-OS/agt/internal/config"
 )
 
 func TestModelCommandsDoNotInfer(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/csy20/agt/internal/model"
+	"github.com/02-OS/agt/internal/model"
 )
 
 // PostgresUnreachable describes a failed database connection without the password.

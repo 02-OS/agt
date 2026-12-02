@@ -23,8 +23,30 @@ func Search(root, query string) (string, error) {
 // SearchFiltered searches root (optionally scoped to relPath and glob) for
 // literal query matches, or matching file paths when query is empty and glob is set.
 func SearchFiltered(root, query, relPath, glob string) (string, error) {
+	return SearchFilteredExcluding(root, query, relPath, glob, nil)
+}
+
+// SearchFilteredExcluding behaves like SearchFiltered while skipping any
+// repository-relative paths matching or nested under excludePrefixes.
+func SearchFilteredExcluding(root, query, relPath, glob string, excludePrefixes []string) (string, error) {
 	if strings.TrimSpace(query) == "" && strings.TrimSpace(glob) == "" {
 		return "", fmt.Errorf("empty query")
+	}
+	var excluded []string
+	for _, raw := range excludePrefixes {
+		clean, err := SafeRel(raw)
+		if err != nil {
+			continue
+		}
+		excluded = append(excluded, filepath.ToSlash(clean))
+	}
+	isExcluded := func(slashRel string) bool {
+		for _, prefix := range excluded {
+			if slashRel == prefix || strings.HasPrefix(slashRel, prefix+"/") {
+				return true
+			}
+		}
+		return false
 	}
 	walkRoot := root
 	if strings.TrimSpace(relPath) != "" && strings.TrimSpace(relPath) != "." {
@@ -34,6 +56,9 @@ func SearchFiltered(root, query, relPath, glob string) (string, error) {
 		}
 		if SecretRel(clean) {
 			return "", fmt.Errorf("secret paths are not available to the agent")
+		}
+		if isExcluded(filepath.ToSlash(clean)) {
+			return "(no matches)\n", nil
 		}
 		full, err := Within(root, clean)
 		if err != nil {
@@ -65,7 +90,7 @@ func SearchFiltered(root, query, relPath, glob string) (string, error) {
 			return err
 		}
 		slashRel := filepath.ToSlash(rel)
-		if SecretRel(slashRel) {
+		if SecretRel(slashRel) || isExcluded(slashRel) {
 			return nil
 		}
 		if cleanGlob != "" && !matchGlob(slashRel, filepath.Base(slashRel), cleanGlob) {
@@ -131,6 +156,11 @@ func SearchFiltered(root, query, relPath, glob string) (string, error) {
 				if name != "." && (SkipDir(name) || SecretDir(name)) {
 					return filepath.SkipDir
 				}
+				if len(excluded) > 0 {
+					if rel, rerr := filepath.Rel(root, p); rerr == nil && rel != "." && isExcluded(filepath.ToSlash(rel)) {
+						return filepath.SkipDir
+					}
+				}
 				return nil
 			}
 			if !d.Type().IsRegular() || SecretFile(name) {
@@ -184,7 +214,25 @@ func ReadRange(root, rel string, start, end int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	data, err := os.ReadFile(full)
+	info, err := os.Lstat(full)
+	if err != nil {
+		return "", err
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("refusing to read a symlink")
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("refusing to read a non-regular file")
+	}
+	if info.Size() > maxReadBytes {
+		return "", fmt.Errorf("file exceeds read limit")
+	}
+	f, err := os.Open(full)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxReadBytes+1))
 	if err != nil {
 		return "", err
 	}

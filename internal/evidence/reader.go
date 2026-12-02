@@ -1,6 +1,6 @@
 // Package evidence reads an Agent Runtime package. The package is accepted
 // only when its digest matches the canonical body. An empty contract is
-// rejected. An applied ask is rejected. When the body carries a tool call,
+// rejected. An applied ask or plan is rejected. When the body carries a tool call,
 // args_hash is checked with policy.Decide and is not replaced.
 package evidence
 
@@ -14,8 +14,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/csy20/agt/internal/policy"
-	"github.com/csy20/agt/internal/verify"
+	"github.com/02-OS/agt/internal/policy"
+	"github.com/02-OS/agt/internal/verify"
 )
 
 const (
@@ -106,8 +106,9 @@ func ReadFile(path string) (Body, error) {
 }
 
 func normalize(body Body) (Body, string, error) {
-	if body.Applied && strings.TrimSpace(body.Interaction) == "ask" {
-		return Body{}, "", fmt.Errorf("applied ask is rejected")
+	interaction := strings.TrimSpace(body.Interaction)
+	if body.Applied && (interaction == "ask" || interaction == "plan") {
+		return Body{}, "", fmt.Errorf("applied %s is rejected", interaction)
 	}
 	loaded, err := verify.Load(body.Contract)
 	if err != nil {

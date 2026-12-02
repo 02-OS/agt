@@ -16,8 +16,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/tools"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/tools"
 )
 
 const ContractVersion = "verify.v1"

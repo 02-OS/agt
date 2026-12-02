@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/csy20/agt/internal/profile"
+	"github.com/02-OS/agt/internal/profile"
 )
 
 // File is the confirmed execution profile. Saving it does not start a run.

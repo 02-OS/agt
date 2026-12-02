@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/csy20/agt/internal/api"
-	"github.com/csy20/agt/internal/config"
+	"github.com/02-OS/agt/internal/api"
+	"github.com/02-OS/agt/internal/config"
 )
 
 func TestMissingTokenCannotCreateOrApprove(t *testing.T) {

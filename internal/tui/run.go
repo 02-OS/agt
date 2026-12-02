@@ -5,7 +5,7 @@ import (
 	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/csy20/agt/internal/client"
+	"github.com/02-OS/agt/internal/client"
 )
 
 // Run starts the session. Dump prints the example frames and returns.

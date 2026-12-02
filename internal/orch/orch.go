@@ -14,20 +14,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/csy20/agt/internal/audit"
-	"github.com/csy20/agt/internal/id"
-	"github.com/csy20/agt/internal/model"
-	"github.com/csy20/agt/internal/patch"
-	"github.com/csy20/agt/internal/policy"
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/redact"
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/telemetry"
-	"github.com/csy20/agt/internal/tools"
-	"github.com/csy20/agt/internal/usage"
-	"github.com/csy20/agt/internal/verify"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/audit"
+	"github.com/02-OS/agt/internal/id"
+	"github.com/02-OS/agt/internal/model"
+	"github.com/02-OS/agt/internal/patch"
+	"github.com/02-OS/agt/internal/policy"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/redact"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/telemetry"
+	"github.com/02-OS/agt/internal/tools"
+	"github.com/02-OS/agt/internal/usage"
+	"github.com/02-OS/agt/internal/verify"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 var (
@@ -547,6 +547,11 @@ func (o *Orchestrator) perform(ctx context.Context, current store.Run, cmd store
 		var args tools.SearchArgs
 		if err := json.Unmarshal(cmd.Canonical, &args); err != nil {
 			return err.Error(), 2, nil
+		}
+		if excluded := o.policy.DeniedPathPrefixes("search_code"); len(excluded) > 0 {
+			if es, ok := ws.(workspace.ExcludingSearcher); ok {
+				return es.SearchExcluding(ctx, args.Query, args.Path, args.Glob, excluded)
+			}
 		}
 		if args.Path != "" || args.Glob != "" {
 			if ss, ok := ws.(workspace.ScopedSearcher); ok {

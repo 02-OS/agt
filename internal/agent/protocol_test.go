@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/csy20/agt/internal/policy"
+	"github.com/02-OS/agt/internal/policy"
 )
 
 func TestCodexFixtureTranslatesReadsAndDeniesCommands(t *testing.T) {

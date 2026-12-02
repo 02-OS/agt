@@ -14,21 +14,21 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/csy20/agt/internal/api"
-	"github.com/csy20/agt/internal/auth"
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/diag"
-	"github.com/csy20/agt/internal/model"
-	"github.com/csy20/agt/internal/orch"
-	"github.com/csy20/agt/internal/policy"
-	"github.com/csy20/agt/internal/profile"
-	runstate "github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/sandbox"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/telemetry"
-	"github.com/csy20/agt/internal/usage"
-	"github.com/csy20/agt/internal/version"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/api"
+	"github.com/02-OS/agt/internal/auth"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/diag"
+	"github.com/02-OS/agt/internal/model"
+	"github.com/02-OS/agt/internal/orch"
+	"github.com/02-OS/agt/internal/policy"
+	"github.com/02-OS/agt/internal/profile"
+	runstate "github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/sandbox"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/telemetry"
+	"github.com/02-OS/agt/internal/usage"
+	"github.com/02-OS/agt/internal/version"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func main() {
@@ -112,6 +112,9 @@ func run() int {
 	}
 	lookup := func(ctx context.Context) func(string) (runstate.State, bool, error) {
 		return func(runID string) (runstate.State, bool, error) {
+			if api.IsRunActive(cfg.DataDir, runID) {
+				return runstate.Executing, true, nil
+			}
 			current, err := st.GetRun(ctx, runID)
 			if errors.Is(err, store.ErrNotFound) {
 				return "", false, nil
@@ -182,7 +185,8 @@ func run() int {
 		return 1
 	}
 	defer ln.Close()
-	removeMarks := writeDaemonMarks(cfg)
+	boundAddr := ln.Addr().String()
+	removeMarks := writeDaemonMarks(cfg.DataDir, boundAddr)
 	defer removeMarks()
 	httpServer := &http.Server{
 		Handler:           srv.Handler(),
@@ -194,20 +198,20 @@ func run() int {
 		defer cancel()
 		_ = httpServer.Shutdown(shut)
 	}()
-	slog.Info("listening", "addr", cfg.ListenAddr, "data_dir", cfg.DataDir, "log", filepath.Join(cfg.DataDir, "agtd.log"), "version", version.Product, "contract", version.Contract, "build", version.BuildID())
+	slog.Info("listening", "addr", boundAddr, "data_dir", cfg.DataDir, "log", filepath.Join(cfg.DataDir, "agtd.log"), "version", version.Product, "contract", version.Contract, "build", version.BuildID())
 	if err := httpServer.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		slog.Error("http", "err", err)
 		return 1
 	}
-	slog.Info("stopped", "addr", cfg.ListenAddr)
+	slog.Info("stopped", "addr", boundAddr)
 	return 0
 }
 
-func writeDaemonMarks(cfg config.Config) func() {
-	pidPath := filepath.Join(cfg.DataDir, "agtd.pid")
-	addrPath := filepath.Join(cfg.DataDir, "agtd.addr")
+func writeDaemonMarks(dataDir, listenAddr string) func() {
+	pidPath := filepath.Join(dataDir, "agtd.pid")
+	addrPath := filepath.Join(dataDir, "agtd.addr")
 	_ = os.WriteFile(pidPath, []byte(strconv.Itoa(os.Getpid())+"\n"), 0o600)
-	_ = os.WriteFile(addrPath, []byte("http://"+cfg.ListenAddr+"\n"), 0o600)
+	_ = os.WriteFile(addrPath, []byte("http://"+listenAddr+"\n"), 0o600)
 	return func() {
 		_ = os.Remove(pidPath)
 		_ = os.Remove(addrPath)

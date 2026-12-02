@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/csy20/agt/internal/agent"
+	"github.com/02-OS/agt/internal/agent"
 )
 
 func agentCmd(args []string) int {

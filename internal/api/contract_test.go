@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/api"
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/orch"
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/testutil"
-	"github.com/csy20/agt/internal/verify"
+	"github.com/02-OS/agt/internal/api"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/orch"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/testutil"
+	"github.com/02-OS/agt/internal/verify"
 )
 
 func TestContractCreateRejectsClientPathsAndBadChecks(t *testing.T) {

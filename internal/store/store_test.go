@@ -6,9 +6,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/testutil"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/testutil"
 )
 
 func TestIllegalTransitionLeavesVersion(t *testing.T) {

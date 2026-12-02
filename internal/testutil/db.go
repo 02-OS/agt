@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/store"
+	"github.com/02-OS/agt/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )

@@ -322,3 +322,40 @@ func TestRollbackRestoresAddedModifiedDeletedAndRejectsConflicts(t *testing.T) {
 		t.Fatalf("double rollback should conflict, got %v", err)
 	}
 }
+
+func TestRollbackFailsClosedWhenManifestRepoMissing(t *testing.T) {
+	base, work, repo := t.TempDir(), t.TempDir(), t.TempDir()
+	mustWrite(t, filepath.Join(base, "a.txt"), []byte("old\n"), 0o644)
+	mustWrite(t, filepath.Join(repo, "a.txt"), []byte("old\n"), 0o644)
+	mustWrite(t, filepath.Join(work, "a.txt"), []byte("new\n"), 0o644)
+
+	art, err := Build(base, work, Meta{RunID: "run_missing_repo", RepoPath: repo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rbDir := filepath.Join(t.TempDir(), "rb_missing")
+	if err := Apply(repo, art, rbDir); err != nil {
+		t.Fatal(err)
+	}
+
+	manifestPath := filepath.Join(rbDir, "manifest.json")
+	raw, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	missingDir := filepath.Join(t.TempDir(), "does-not-exist")
+	updated := strings.Replace(string(raw), repo, missingDir, 1)
+	if updated == string(raw) {
+		// On Windows JSON escapes backslashes; replace via JSON-encoded repo string.
+		encodedRepo := strings.ReplaceAll(repo, `\`, `\\`)
+		encodedMissing := strings.ReplaceAll(missingDir, `\`, `\\`)
+		updated = strings.Replace(string(raw), encodedRepo, encodedMissing, 1)
+	}
+	if err := os.WriteFile(manifestPath, []byte(updated), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Rollback(rbDir, repo); !errors.Is(err, ErrConflict) {
+		t.Fatalf("expected ErrConflict when manifest repo cannot be resolved, got %v", err)
+	}
+}

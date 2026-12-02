@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/id"
-	"github.com/csy20/agt/internal/orch"
-	"github.com/csy20/agt/internal/profile"
-	"github.com/csy20/agt/internal/run"
-	"github.com/csy20/agt/internal/store"
-	"github.com/csy20/agt/internal/testutil"
+	"github.com/02-OS/agt/internal/id"
+	"github.com/02-OS/agt/internal/orch"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/run"
+	"github.com/02-OS/agt/internal/store"
+	"github.com/02-OS/agt/internal/testutil"
 )
 
 // scriptedTask is one fake-provider repair. The hidden check is not a file in

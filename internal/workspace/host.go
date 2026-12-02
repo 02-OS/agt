@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/csy20/agt/internal/profile"
+	"github.com/02-OS/agt/internal/profile"
 )
 
 // HostExec runs a profile argv on the host. Production does not call it.

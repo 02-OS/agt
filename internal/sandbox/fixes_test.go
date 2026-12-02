@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/csy20/agt/internal/profile"
+	"github.com/02-OS/agt/internal/profile"
+	"github.com/02-OS/agt/internal/run"
 )
 
 func TestParseRunLabelsSupportsDockerStringAndJSON(t *testing.T) {
@@ -78,11 +79,21 @@ func TestDockerHelperProcess(t *testing.T) {
 			_, _ = os.Stdout.WriteString(os.Getenv("AGT_TEST_INSPECT_MOUNTS") + "\n")
 		}
 		os.Exit(0)
+	case "ps":
+		_, _ = os.Stdout.WriteString(os.Getenv("AGT_TEST_PS_OUTPUT"))
+		os.Exit(0)
 	case "rm":
 		os.Exit(0)
 	case "exec":
 		if os.Getenv("AGT_TEST_EXEC_SLEEP") == "1" {
 			time.Sleep(10 * time.Second)
+		}
+		if os.Getenv("AGT_TEST_EXEC_FLOOD") == "1" {
+			chunk := strings.Repeat("x", 64*1024)
+			for i := 0; i < 48; i++ {
+				_, _ = os.Stdout.WriteString(chunk)
+				_, _ = os.Stderr.WriteString(chunk)
+			}
 		}
 		os.Exit(0)
 	default:
@@ -213,5 +224,85 @@ func TestExecDestroysContainerOnContextCancel(t *testing.T) {
 	}
 	if !strings.Contains(string(logged), "rm -f agt-ns_cancel-run_cancel") {
 		t.Fatalf("container was not destroyed on cancel:\n%s", logged)
+	}
+}
+
+func TestLimitedBufferAndExecCapOutput(t *testing.T) {
+	lb := newLimitedBuffer(16)
+	n, err := lb.Write([]byte("0123456789abcdefghij"))
+	if err != nil || n != 20 {
+		t.Fatalf("Write returned %d, %v", n, err)
+	}
+	n2, err := lb.Write([]byte("more-output"))
+	if err != nil || n2 != 11 {
+		t.Fatalf("second Write returned %d, %v", n2, err)
+	}
+	got := lb.String()
+	if !strings.HasPrefix(got, "0123456789abcdef") || !strings.Contains(got, "truncated") {
+		t.Fatalf("unexpected limitedBuffer output: %q", got)
+	}
+
+	work := t.TempDir()
+	runner := &Runner{Images: profile.Images{Python: "agt-sandbox:python"}, Namespace: "ns_flood", ready: true}
+	labelsGood, _ := json.Marshal(map[string]string{"agt-namespace": runner.namespace(), "agt-run": "run_flood"})
+	mountsGood, _ := json.Marshal([]map[string]string{{"Type": "bind", "Source": work, "Destination": "/workspace"}})
+	withStubDocker(t, map[string]string{
+		"AGT_TEST_INSPECT_LABELS": string(labelsGood),
+		"AGT_TEST_INSPECT_IMAGE":  "agt-sandbox:python",
+		"AGT_TEST_INSPECT_MOUNTS": string(mountsGood),
+		"AGT_TEST_EXEC_FLOOD":     "1",
+	})
+	spec := ExecSpec{
+		Image:   "agt-sandbox:python",
+		Argv:    []string{"python", "-m", "unittest"},
+		Env:     profile.EnvFor(profile.NamePython),
+		Workdir: "/workspace",
+		Memory:  "256m",
+		CPUs:    "1",
+		PIDs:    64,
+	}
+	stdout, stderr, code, err := runner.Exec(context.Background(), work, "run_flood", spec)
+	if err != nil || code != 0 {
+		t.Fatalf("Exec flood failed: code=%d err=%v", code, err)
+	}
+	maxLen := maxExecOutputBytes + len(execTruncatedNotice)
+	if len(stdout) != maxLen || !strings.HasSuffix(stdout, execTruncatedNotice) {
+		t.Fatalf("stdout len = %d, want %d with truncation notice", len(stdout), maxLen)
+	}
+	if len(stderr) != maxLen || !strings.HasSuffix(stderr, execTruncatedNotice) {
+		t.Fatalf("stderr len = %d, want %d with truncation notice", len(stderr), maxLen)
+	}
+}
+
+func TestSweepPreservesActiveVerifyContainer(t *testing.T) {
+	runner := &Runner{Images: profile.Images{Python: "agt-sandbox:python"}, Namespace: "ns_sweep"}
+	labelsLive, _ := json.Marshal(map[string]string{"agt-namespace": runner.namespace(), "agt-run": "verify_live"})
+	labelsDead, _ := json.Marshal(map[string]string{"agt-namespace": runner.namespace(), "agt-run": "verify_dead"})
+	logPath := withStubDocker(t, map[string]string{
+		"AGT_TEST_PS_OUTPUT":      string(labelsLive) + "\n" + string(labelsDead) + "\n",
+		"AGT_TEST_INSPECT_LABELS": string(labelsDead),
+	})
+
+	release := runner.markActive("verify_live")
+	defer release()
+
+	removed, err := runner.Sweep(context.Background(), func(string) (run.State, bool, error) {
+		return "", false, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if removed != 1 {
+		t.Fatalf("removed = %d, want 1", removed)
+	}
+	logged, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(logged), "verify_live") {
+		t.Fatalf("active verify container was touched by Sweep:\n%s", logged)
+	}
+	if !strings.Contains(string(logged), "rm -f agt-ns_sweep-verify_dead") {
+		t.Fatalf("abandoned verify container was not swept:\n%s", logged)
 	}
 }

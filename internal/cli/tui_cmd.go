@@ -6,10 +6,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/csy20/agt/internal/config"
-	"github.com/csy20/agt/internal/setup"
-	"github.com/csy20/agt/internal/tui"
-	"github.com/csy20/agt/internal/workspace"
+	"github.com/02-OS/agt/internal/config"
+	"github.com/02-OS/agt/internal/setup"
+	"github.com/02-OS/agt/internal/tui"
+	"github.com/02-OS/agt/internal/workspace"
 )
 
 func tuiCmd(args []string) int {
